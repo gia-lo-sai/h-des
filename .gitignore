@@ -26,3 +26,5 @@ hdes-env/
 backups/
 *.bak
 *.tmp
+dist/
+build/

@@ -33,7 +33,7 @@ def test_tampering_is_rejected(keys):
 
 
 def test_wrong_private_key_is_rejected(keys, tmp_path):
-    private, public = keys
+    _, public = keys
     other_private = tmp_path / "other-private.pem"
     other_public = tmp_path / "other-public.pem"
     generate_keypair(other_private, other_public, PASSWORD)
@@ -45,7 +45,7 @@ def test_wrong_private_key_is_rejected(keys, tmp_path):
 def test_wrong_password_fails(keys):
     private, public = keys
     envelope = encrypt_bytes(b"secret", public)
-    with pytest.raises(Exception):
+    with pytest.raises(DecryptionError):
         decrypt_bytes(envelope, private, b"wrong-password")
 
 

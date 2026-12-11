@@ -59,12 +59,12 @@ def decrypt_bytes(
 ) -> bytes:
     """Authenticate and decrypt an H-DES envelope."""
     header, ciphertext = decode_envelope(envelope_bytes)
-    private_key = load_private_key(private_key_path, password)
     kem_ciphertext = b64d(header["kem_ciphertext"], "kem_ciphertext")
     salt = b64d(header["salt"], "salt")
     nonce = b64d(header["nonce"], "nonce")
 
     try:
+        private_key = load_private_key(private_key_path, password)
         shared_secret = private_key.decapsulate(kem_ciphertext)
         key = _derive_key(shared_secret, salt)
         return AESGCM(key).decrypt(nonce, ciphertext, canonical_header(header))
@@ -75,9 +75,7 @@ def decrypt_bytes(
 def encrypt_file(
     input_path: str | Path, output_path: str | Path, public_key_path: str | Path
 ) -> None:
-    Path(output_path).write_bytes(
-        encrypt_bytes(Path(input_path).read_bytes(), public_key_path)
-    )
+    Path(output_path).write_bytes(encrypt_bytes(Path(input_path).read_bytes(), public_key_path))
 
 
 def decrypt_file(
@@ -86,7 +84,5 @@ def decrypt_file(
     private_key_path: str | Path,
     password: bytes,
 ) -> None:
-    plaintext = decrypt_bytes(
-        Path(input_path).read_bytes(), private_key_path, password
-    )
+    plaintext = decrypt_bytes(Path(input_path).read_bytes(), private_key_path, password)
     Path(output_path).write_bytes(plaintext)

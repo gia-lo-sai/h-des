@@ -50,12 +50,8 @@ def load_public_key(path: str | Path) -> mlkem.MLKEM768PublicKey:
     return key
 
 
-def load_private_key(
-    path: str | Path, password: bytes
-) -> mlkem.MLKEM768PrivateKey:
-    key = serialization.load_pem_private_key(
-        Path(path).read_bytes(), password=password
-    )
+def load_private_key(path: str | Path, password: bytes) -> mlkem.MLKEM768PrivateKey:
+    key = serialization.load_pem_private_key(Path(path).read_bytes(), password=password)
     if not isinstance(key, mlkem.MLKEM768PrivateKey):
         raise TypeError("The supplied private key is not ML-KEM-768")
     return key

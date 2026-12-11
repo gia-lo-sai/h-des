@@ -47,9 +47,7 @@ def main() -> None:
         elif args.command == "encrypt":
             encrypt_file(args.input, args.output, args.public_key)
         elif args.command == "decrypt":
-            decrypt_file(
-                args.input, args.output, args.private_key, _password()
-            )
+            decrypt_file(args.input, args.output, args.private_key, _password())
     except Exception as exc:
         print(f"hdes: {exc}", file=sys.stderr)
         raise SystemExit(2) from exc

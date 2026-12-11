@@ -35,17 +35,15 @@ def b64d(value: Any, field: str) -> bytes:
 
 
 def canonical_header(header: dict[str, Any]) -> bytes:
-    return json.dumps(
-        header, sort_keys=True, separators=(",", ":"), ensure_ascii=True
-    ).encode("ascii")
+    return json.dumps(header, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode(
+        "ascii"
+    )
 
 
 def encode_envelope(header: dict[str, Any], ciphertext: bytes) -> bytes:
     document = dict(header)
     document["ciphertext"] = b64e(ciphertext)
-    return (
-        json.dumps(document, sort_keys=True, separators=(",", ":")) + "\n"
-    ).encode("utf-8")
+    return (json.dumps(document, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
 
 
 def decode_envelope(raw: bytes) -> tuple[dict[str, Any], bytes]:
