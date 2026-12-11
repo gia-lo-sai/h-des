@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Chiavi crittografiche
+private.pem
+*.key
+*.pem
+
+# File di test e dati cifrati
+originale.txt
+recuperato.txt
+cifrato.hdes
+
+# Segreti
+.env
+.env.*
+
+# Ambienti e backup
+hdes-env/
+backups/
+*.bak
+*.tmp
