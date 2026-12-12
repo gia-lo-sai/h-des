@@ -44,6 +44,16 @@ The private key is stored as encrypted PKCS#8 PEM. The public key is raw ML-KEM-
 material wrapped in PEM SubjectPublicKeyInfo. The `.hdes` envelope is UTF-8 JSON
 with strict version/suite fields and Base64-encoded binary values.
 
+## Input size limits
+
+- Maximum plaintext size: 47 MiB per encryption operation.
+- Maximum serialized envelope size: 64 MiB.
+- Files are currently read entirely into memory; encryption and decryption
+  are not streaming operations.
+- Inputs exceeding these limits are rejected. For larger files, a future
+  version will need a chunked format with independent authenticated records
+  and carefully defined nonce and ordering rules.
+
 ## Security notes
 
 - The recipient public key must be authenticated out of band. Encryption to an

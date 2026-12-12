@@ -1,4 +1,4 @@
-"""Versioned JSON envelope encoding and validation."""
+"""Versioned JSON envelope encoding and strict validation."""
 
 from __future__ import annotations
 
@@ -11,6 +11,9 @@ from .errors import EnvelopeError
 
 VERSION = 1
 SUITE = "ML-KEM-768+HKDF-SHA384+AES-256-GCM"
+MAX_ENVELOPE_BYTES = 64 * 1024 * 1024
+MAX_PLAINTEXT_BYTES = 47 * 1024 * 1024
+
 FIELDS = {
     "version",
     "suite",
@@ -35,9 +38,12 @@ def b64d(value: Any, field: str) -> bytes:
 
 
 def canonical_header(header: dict[str, Any]) -> bytes:
-    return json.dumps(header, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode(
-        "ascii"
-    )
+    return json.dumps(
+        header,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=True,
+    ).encode("ascii")
 
 
 def encode_envelope(header: dict[str, Any], ciphertext: bytes) -> bytes:
@@ -46,15 +52,48 @@ def encode_envelope(header: dict[str, Any], ciphertext: bytes) -> bytes:
     return (json.dumps(document, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
 
 
+def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Build a JSON object while rejecting duplicate member names."""
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate JSON member: {key}")
+        result[key] = value
+    return result
+
+
+def _reject_json_constant(value: str) -> None:
+    """Reject non-standard JSON constants such as NaN and Infinity."""
+    raise ValueError(f"Invalid JSON constant: {value}")
+
+
 def decode_envelope(raw: bytes) -> tuple[dict[str, Any], bytes]:
+    if not isinstance(raw, bytes):
+        raise EnvelopeError("Invalid H-DES envelope")
+    if len(raw) > MAX_ENVELOPE_BYTES:
+        raise EnvelopeError("H-DES envelope exceeds maximum allowed size")
+
     try:
-        document = json.loads(raw.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        document = json.loads(
+            raw.decode("utf-8"),
+            object_pairs_hook=_unique_object,
+            parse_constant=_reject_json_constant,
+        )
+    except (
+        UnicodeDecodeError,
+        json.JSONDecodeError,
+        ValueError,
+        RecursionError,
+    ) as exc:
         raise EnvelopeError("Invalid H-DES envelope") from exc
 
     if not isinstance(document, dict) or set(document) != FIELDS:
         raise EnvelopeError("Invalid H-DES envelope fields")
-    if document.get("version") != VERSION or document.get("suite") != SUITE:
+
+    # bool is a subclass of int in Python: require an actual integer.
+    if type(document["version"]) is not int or document["version"] != VERSION:
+        raise EnvelopeError("Unsupported H-DES version or cryptographic suite")
+    if not isinstance(document["suite"], str) or document["suite"] != SUITE:
         raise EnvelopeError("Unsupported H-DES version or cryptographic suite")
 
     header = {key: document[key] for key in FIELDS - {"ciphertext"}}
@@ -67,4 +106,5 @@ def decode_envelope(raw: bytes) -> tuple[dict[str, Any], bytes]:
         raise EnvelopeError("Invalid H-DES envelope lengths")
     if len(ciphertext) < 16:
         raise EnvelopeError("Invalid H-DES ciphertext length")
+
     return header, ciphertext
